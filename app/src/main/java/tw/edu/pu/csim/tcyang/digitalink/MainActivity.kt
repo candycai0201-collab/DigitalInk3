@@ -1,6 +1,10 @@
 package tw.edu.pu.csim.tcyang.digitalink
 
 import android.R.attr.path
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -76,12 +80,11 @@ fun Doodle(modifier: Modifier = Modifier) {
             }
         )
     }
-    // 記憶 ML Kit 模型與 Recognizer 實體 (繁體中文 zh-Hant) ----------
 
     // 取得語言辨識碼
     val modelIdentifier = remember {
         try {
-            DigitalInkRecognitionModelIdentifier.fromLanguageTag("zh-Hant")
+            DigitalInkRecognitionModelIdentifier.fromLanguageTag("zxx-Zsym-x-autodraw")
         } catch (e: Exception) {
             null
         }
@@ -96,6 +99,15 @@ fun Doodle(modifier: Modifier = Modifier) {
     val recognizer = remember(model) {
         model?.let { DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(it).build()) }
     }
+
+    val translator = remember {
+        val options = TranslatorOptions.Builder()
+            .setSourceLanguage(TranslateLanguage.ENGLISH)
+            .setTargetLanguage(TranslateLanguage.CHINESE)
+            .build()
+        Translation.getClient(options)
+    }
+
 
     /*
     // 建立一個路徑物件
