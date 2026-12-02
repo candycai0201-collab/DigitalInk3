@@ -198,37 +198,51 @@ fun Doodle(modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(16.dp))
         Row {
-            // 開始辨識
             Button(onClick = {
-                val ink = inkBuilder.build()   // 包含全部手寫軌跡的「欲辨識內容」
-
+                val ink = inkBuilder.build()
                 if (ink.strokes.isEmpty()) {
-                    recognizedText = "請先書寫內容"
+                    recognizedText = "請先畫出圖案"
                     return@Button
                 }
 
-                recognizedText = "正在處理中..."
+                recognizedText = "正在下載模型並辨識中..."
                 if (model != null) {
-                    RemoteModelManager.getInstance()
-                        .download(model, DownloadConditions.Builder().build())
+                    val conditions = DownloadConditions.Builder().build()
+
+                    // 3. 同時確保「塗鴉模型」與「翻譯模型」皆已下載完成
+                    val downloadInkTask = RemoteModelManager.getInstance().download(model, conditions)
+                    val downloadTranslateTask = translator.downloadModelIfNeeded(conditions)
+
+                    Tasks.whenAll(downloadInkTask, downloadTranslateTask)
                         .addOnSuccessListener {
                             recognizer?.recognize(ink)
                                 ?.addOnSuccessListener { result ->
                                     if (result.candidates.isNotEmpty()) {
-                                        val topCandidate = result.candidates[0].text
-                                        recognizedText = "辨識結果: $topCandidate"
+                                        // 取出前 3 個英文候選詞
+                                        val topCandidates = result.candidates.take(3).map { it.text }
+
+                                        // 4. 逐一翻譯前 3 個結果
+                                        val translateTasks = topCandidates.map { enWord ->
+                                            translator.translate(enWord).continueWith { task ->
+                                                val zhWord = if (task.isSuccessful) task.result else enWord
+                                                "$zhWord ($enWord)"
+                                            }
+                                        }
+
+                                        Tasks.whenAllSuccess<String>(translateTasks)
+                                            .addOnSuccessListener { translatedList ->
+                                                recognizedText = "辨識結果: ${translatedList.joinToString("、")}"
+                                            }
                                     } else {
                                         recognizedText = "辨識結果: 無法辨識"
                                     }
                                 }
                                 ?.addOnFailureListener { recognizedText = "辨識失敗: ${it.message}" }
-
                         }
-                        .addOnFailureListener { recognizedText = "模型下載失敗" }
+                        .addOnFailureListener { recognizedText = "模型下載失敗: ${it.message}" }
                 } else {
-                    recognizedText = "模型建立失敗"
+                    recognizedText = "模型初始化失敗"
                 }
-
             }) {
                 Text("開始辨識")
             }
