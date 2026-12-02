@@ -1,6 +1,7 @@
 package tw.edu.pu.csim.tcyang.digitalink
 
-import android.R.attr.path
+import com.github.houbb.opencc4j.util.ZhConverterUtil
+import android.icu.text.Transliterator
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
@@ -31,8 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PaintingStyle.Companion.Stroke
-import androidx.compose.ui.semantics.Role.Companion.Button
 import androidx.compose.ui.unit.dp
 import tw.edu.pu.csim.tcyang.digitalink.ui.theme.DigitalInkTheme
 import androidx.compose.ui.graphics.Path
@@ -45,6 +44,7 @@ import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModel
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModelIdentifier
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOptions
 import com.google.mlkit.vision.digitalink.recognition.Ink
+
 
 
 class MainActivity : ComponentActivity() {
@@ -231,8 +231,13 @@ fun Doodle(modifier: Modifier = Modifier) {
 
                                         Tasks.whenAllSuccess<String>(translateTasks)
                                             .addOnSuccessListener { translatedList ->
-                                                recognizedText = "辨識結果: ${translatedList.joinToString("、")}"
+                                                val rawText = translatedList.joinToString("、")
+                                                // 強制轉為繁體中文（不受 Android 系統版本影響）
+                                                val traditionalText = ZhConverterUtil.toTraditional(rawText)
+
+                                                recognizedText = "辨識結果: $traditionalText"
                                             }
+
                                     } else {
                                         recognizedText = "辨識結果: 無法辨識"
                                     }

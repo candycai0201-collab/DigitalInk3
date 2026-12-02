@@ -54,5 +54,10 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     // ML Kit Digital Ink Recognition
     implementation("com.google.mlkit:digital-ink-recognition:19.0.0")
+    dependencies {
+        implementation("com.google.mlkit:translate:17.0.3")
+        // 穩定維護的離線簡繁轉換套件
+        implementation("com.github.houbb:opencc4j:1.8.1")
+    }
 
 }
